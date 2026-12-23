@@ -1,0 +1,110 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="剪贴板历史  ·  随手复制"
+        Width="668" Height="448" MinWidth="547" MinHeight="318" WindowStartupLocation="CenterScreen"
+        Background="#F1F5F6" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14"
+        Foreground="#192F37" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="0,0,0,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Box" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="4" Padding="7,3">
+                            <Grid>
+                                    <Border Name="Rail" Width="3" Height="24" HorizontalAlignment="Left" Margin="-7,0,0,0" CornerRadius="2"/>
+                                    <ContentPresenter/>
+                                </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" TargetName="Box" Value="#F0F5F7"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" TargetName="Box" Value="#E1F3EE"/><Setter Property="Background" TargetName="Rail" Value="#007569"/>
+                                <Setter Property="BorderBrush" TargetName="Box" Value="#E1F3EE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Name="HistoryRoot" Margin="9,7,9,2">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="0"/><RowDefinition Height="Auto"/><RowDefinition Height="6"/><RowDefinition Height="*"/><RowDefinition Height="24"/></Grid.RowDefinitions>
+        <DockPanel Name="LatestBar" LastChildFill="False" Visibility="Collapsed">
+            <TextBlock Name="LatestTitle" FontSize="14" FontWeight="Bold" VerticalAlignment="Center">上次复制</TextBlock>
+            <Button Name="ShowAll" Tag="&#xE81C;" DockPanel.Dock="Right" Style="{DynamicResource Link}">全部历史</Button>
+            <Button Name="Older" Tag="&#xE72B;" DockPanel.Dock="Right" Style="{DynamicResource Link}">上一条</Button>
+        </DockPanel>
+        <Grid Grid.Row="2" Name="HistorySearch">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="7"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <DockPanel Name="HistoryHeader" Grid.Column="3" LastChildFill="False" Margin="5,0,0,0">
+                <Button Name="Config" Style="{DynamicResource Link}" DockPanel.Dock="Right" Tag="&#xE713;" Padding="0" ToolTip="设置" AutomationProperties.Name="设置"/>
+                <Button Name="ForgetAll" Style="{DynamicResource Link}" DockPanel.Dock="Right" Tag="&#xE74D;" Padding="0" ToolTip="清空历史" AutomationProperties.Name="清空历史"/>
+                <Button Name="Pause" Style="{DynamicResource Link}" DockPanel.Dock="Right" Tag="&#xE769;" Padding="0" ToolTip="暂停记录"/>
+            </DockPanel>
+            <Border Style="{DynamicResource Search}">
+                <DockPanel LastChildFill="True" Margin="9,0,2,0">
+                    <TextBlock Style="{DynamicResource Glyph}" Text="&#xE721;" Foreground="#52666F"/>
+                    <Button Name="ResetQuery" DockPanel.Dock="Right" Padding="0" Height="28" Tag="&#xE711;" Style="{DynamicResource Link}" ToolTip="清除搜索" AutomationProperties.Name="清除搜索" Visibility="Collapsed"/>
+                    <Grid Margin="9,0,0,0">
+                        <TextBox Name="Query" AutomationProperties.Name="搜索剪贴板历史" Background="Transparent" BorderThickness="0" Padding="0" VerticalContentAlignment="Center" IsUndoEnabled="False"/>
+                        <TextBlock Name="Placeholder" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13" Foreground="#5B707B">搜索文字、文件或来源</TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="2" Background="#E2E9EC" Padding="2" CornerRadius="5">
+                <UniformGrid Columns="4" Width="190">
+                    <Button Name="Tab0" Height="28" Padding="2,0" BorderThickness="0" Margin="1,0">全部</Button>
+                    <Button Name="Tab1" Height="28" Padding="2,0" BorderThickness="0" Margin="1,0">文字</Button>
+                    <Button Name="Tab2" Height="28" Padding="2,0" BorderThickness="0" Margin="1,0">图片</Button>
+                    <Button Name="Tab3" Height="28" Padding="2,0" BorderThickness="0" Margin="1,0">文件</Button>
+                </UniformGrid>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="4" Name="Panes">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="0.88*"/><ColumnDefinition Width="7"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+            <Border Name="Feed" Style="{DynamicResource Card}" Padding="3">
+                <Grid>
+                    <ListBox Name="Entries" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False"/>
+                    <TextBlock Name="NoResults" TextWrapping="Wrap" TextAlignment="Center" Margin="18" Foreground="#607781" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" Style="{DynamicResource Card}" Padding="9,1,9,8">
+                <Grid>
+                    <StackPanel Name="BlankPreview" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border Background="#E3F3EF" CornerRadius="16" Height="40" Width="40" Margin="0,0,0,8">
+                            <TextBlock Text="&#xE81C;" Style="{DynamicResource Glyph}" FontSize="20" HorizontalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Name="EmptyPreview" FontSize="15" TextAlignment="Center" Foreground="#50666F">选择一条记录查看内容</TextBlock>
+                    </StackPanel>
+                    <Grid Name="Detail">
+                        <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="1"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <DockPanel LastChildFill="True">
+                            <Button Name="Forget" Tag="&#xE74D;" DockPanel.Dock="Right" Style="{DynamicResource Link}" Padding="0" Foreground="#8B4B41" ToolTip="从历史移除，保留源文件" AutomationProperties.Name="移除记录"/>
+                            <TextBlock Name="Info" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#4A6470"/>
+                        </DockPanel>
+                        <Border Grid.Row="1" Background="#E3EAED"/>
+                        <Grid Grid.Row="2" Margin="0,6,0,7">
+                            <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <TextBox Name="Read" Background="Transparent" BorderThickness="0" FontSize="14" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" TextBlock.LineHeight="20" TextBlock.LineStackingStrategy="BlockLineHeight" Foreground="#173543" />
+                                    <StackPanel Name="SavedFiles" Margin="1,4,3,0"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Image Name="Photo" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                        <DockPanel Grid.Row="3" LastChildFill="True">
+                            <Button Name="OpenFiles" Tag="&#xE8B7;" Padding="8,0" Margin="0,0,8,0" ToolTip="在文件暂存框中查看、勾选或拖出原文件">打开文件框</Button>
+                            <Button Name="Use" Tag="&#xE8C8;" Style="{DynamicResource Main}">复制</Button>
+                        </DockPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+        <DockPanel Grid.Row="5" LastChildFill="True">
+            <TextBlock Name="Keys" FontSize="12" Foreground="#526B73" VerticalAlignment="Center" DockPanel.Dock="Right" Margin="10,0,0,0">Enter 复制    Esc 收起</TextBlock>
+            <TextBlock Name="Stats" FontSize="12" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="#556B73"/>
+            <TextBlock Name="Tip" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#526B73" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Grid>
+</Window>

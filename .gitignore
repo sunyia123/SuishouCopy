@@ -1,0 +1,16 @@
+/build/
+/obj/
+/bin/
+.vs/
+.vscode/
+*.exe
+*.zip
+*.ini
+*.dll
+*.pdb
+*.nupkg
+*.tmp
+常用Prompt.xml
+data.json
+Thumbs.db
+.DS_Store

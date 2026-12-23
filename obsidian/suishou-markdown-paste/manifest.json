@@ -1,0 +1,9 @@
+{
+  "id": "suishou-markdown-paste",
+  "name": "随手复制 · Markdown 表格修复",
+  "version": "1.3.6",
+  "minAppVersion": "1.4.0",
+  "description": "粘贴时合并 Markdown 表格中断开的行，保留单元格换行、代码和公式。支持选区修复和纯 Markdown 复制。",
+  "author": "随手复制",
+  "isDesktopOnly": true
+}
