@@ -28,7 +28,11 @@ namespace ReplyCopy {
         static Regex Pattern(string text) {
             return new Regex(text, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(400));
         }
-        const string Drive = @"(?:(?:file:/{1,3}|/)?[A-Za-z]:[\\/])";
+        // ChatGPT in the Windows desktop client can wrap an existing local
+        // path as sandbox:/D:/... . A drive letter is mandatory after the
+        // wrapper, so sandbox:/mnt/data/... remains an external reference.
+        const string DrivePrefix = @"(?:file:/{1,3}|sandbox:/|/)";
+        const string Drive = @"(?:" + DrivePrefix + @"?[A-Za-z]:[\\/])";
         const string External = @"(?:\\\\(?=[^\\\s]+\\)|//(?=[^/\s]+/)|file://[^/]|sandbox:/|/mnt/|/Users/|/home/|/tmp/|app://)";
         const string Start = @"(?:" + Drive + "|" + External + ")";
         const string Extension = @"\.[a-zA-Z0-9]{1,12}(?=$|[\s`，。；：！？、,;!?\]\)）】""'<>#]|:\d|\.(?:\s|$))";
@@ -37,6 +41,7 @@ namespace ReplyCopy {
         const string Bare = @"(?<![a-zA-Z0-9_/\\])(?<path>(?:" + Drive + @"|(?<!:)" + External + @")(?:[^\r\n\t`""'<>|，。；、！？:]*?" + Extension + @"(?:#L\d+(?:[-:]L?\d+)?|:\d+(?::\d+)?)?|[^\s`""'<>|，。；、！？,;）)\]]+))";
         static readonly Regex All = Pattern(Link + "|" + Enclosed + "|" + Bare);
         static readonly Regex Local = Pattern("^" + Drive);
+        static readonly Regex Prefix = Pattern("^" + DrivePrefix);
         static readonly Regex Reference = Pattern(@"(?:#L\d+(?:[-:]L?\d+)?|:\d+(?::\d+)?)$");
         static readonly Regex SafeByDefault = Pattern(@"^\.(pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|csv|tsv|png|jpe?g|gif|webp|bmp|txt|md|mp[34]|wav|mov|zip)$");
         static readonly Regex Blocked = Pattern(@"(?:^|\\)(?:\.ssh|\.aws|\.gnupg|\.azure|\.kube|\.git|\.env(?:\.[^\\]*)?|id_rsa|id_ed25519|credentials(?:\.[^\\]*)?|secrets?(?:\.[^\\]*)?)($|\\)|\.(?:pem|pfx|p12|key|kdbx|exe|com|msi|lnk|bat|cmd|ps1|scr|url|vbs|hta|reg|dll)$");
@@ -73,20 +78,30 @@ namespace ReplyCopy {
             item.Remember(label);
             Files.Add(item);
         }
+        static string LocalPath(string target, bool html) {
+            string raw=Prefix.Replace(Reference.Replace(target,""),"");
+            string path=raw.Replace('/','\\');
+            // Only a literal Markdown escape in a forward-slash link can
+            // be removed. A directory followed by /_file is never an escape.
+            if (!html && raw.Contains("/") && raw.Contains(@"\_") && !Allowed(path) &&
+                !raw.Replace(@"\_","_").Contains("\\"))
+                path=raw.Replace(@"\_","_").Replace('/','\\');
+            if (path.Contains("%") && (html || target.StartsWith("file:",StringComparison.OrdinalIgnoreCase) || !Allowed(path)))
+                path=Uri.UnescapeDataString(path).Replace('/','\\');
+            return path;
+        }
         string ReplacePath(Match match, bool inCode, List<string> labels) {
             string raw = match.Groups["path"].Value.Trim();
             bool isRef = Reference.IsMatch(raw);
             string path = Reference.Replace(raw, "");
             if (Local.IsMatch(path)) {
-                path = Regex.Replace(path, @"^(?:file:/{1,3}|/)", "", RegexOptions.IgnoreCase);
-                path = path.Replace('/','\\');
-                if (path.Contains("%") && (raw.StartsWith("file:",StringComparison.OrdinalIgnoreCase) || !Allowed(path)))
-                    path = Uri.UnescapeDataString(path).Replace('/','\\');
-                if (path.Contains(@"\_") && !Allowed(path)) path = path.Replace(@"\_","_");
+                path=LocalPath(raw,false);
                 if (!inCode) {
                     try {
                         if (path.Length >= 3 && path[1] == ':' && path[2] == '\\' && path.Length < 260 && !path.Contains("\0")) {
-                            string full = Path.GetFullPath(path);
+                            // Validate every original segment of a sandbox link before
+                            // any normalization could erase traversal or junctions.
+                            string full = raw.StartsWith("sandbox:",StringComparison.OrdinalIgnoreCase) ? path : Path.GetFullPath(path);
                             AddFile(full, !isRef && SafeByDefault.IsMatch(Path.GetExtension(full)),match.Groups["label"].Value);
                         } else Ignored++;
                     } catch { Ignored++; }
@@ -112,8 +127,7 @@ namespace ReplyCopy {
                 string label=WebUtility.HtmlDecode(Tag.Replace(match.Groups["text"].Value,"")).Trim();
                 if (label.Length==0 || !input.Contains(label)) continue;
                 string target=WebUtility.HtmlDecode(match.Groups["target"].Value);
-                target=Regex.Replace(target, @"^(?:file:/{1,3}|/)", "", RegexOptions.IgnoreCase);
-                string path=Uri.UnescapeDataString(Reference.Replace(target,"")).Replace('/','\\');
+                string path=LocalPath(target,true);
                 if (!Allowed(path)) continue;
                 bool known=Files.Any(f=>String.Equals(f.Path,path,StringComparison.OrdinalIgnoreCase));
                 AddFile(path,false,label);

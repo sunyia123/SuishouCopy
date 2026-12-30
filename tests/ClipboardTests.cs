@@ -221,6 +221,17 @@ namespace ReplyCopy {
             string expected="新的回复\r\n"+System.IO.Path.GetFileName(list[0]);
             Check(((TextBox)window.FindName("Text")).Text==expected && ((StackPanel)window.FindName("Rows")).Children.Count==1,"manual paste preserves names");
             Check(Clipboard.GetText()==expected,"manual paste immediately writes cleaned text");
+            var chatPaths=list.Cast<string>().ToArray();
+            string chatReply="附件\r\n"+String.Join(" ｜ ",chatPaths.Select((p,i)=>"[材料"+(i+1)+"](sandbox:/"+p.Replace('\\','/')+")"));
+            app.AcceptCopy(chatReply,null,true,()=>true,"ChatGPT");
+            Check(window.IsVisible && app.Compact && app.VisibleFiles.Count(f=>f.Chosen)==3 &&
+                !Clipboard.GetText().Contains("sandbox:") && app.VisibleFiles.First().Alias=="材料1",
+                "ChatGPT desktop popup auto-selects all local sandbox attachments");
+            click("QuickCopy");
+            Check(Clipboard.GetFileDropList().Cast<string>().SequenceEqual(chatPaths),
+                "ChatGPT one click produces original files, not paths or downloads");
+            app.OnDropResult(DragDropEffects.Copy);
+            app.Recent.Clear();
             string sample="明天用[本周进度汇总]("+list[0]+")。\r\n[会议要点]("+list[1]+")\r\n[待确认问题]("+list[2]+")";
             string clean="明天用进度表.csv。\r\n会前提要.md\r\n讨论清单.txt";
             Clipboard.SetText(sample);

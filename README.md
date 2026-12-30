@@ -19,6 +19,8 @@ A portable Windows clipboard utility for AI replies, local attachments and reusa
 
 ## 文件如何处理
 
+在 Codex 桌面端的 **ChatGPT 模式**，点整条回答下方的「复制」。对于形如 `sandbox:/D:/项目/报告.pdf` 的本地附件，文件框会自动弹出。点一次「复制文件」即可一起粘贴，也可以拖动其中一个已勾选的文件，把整组拖走。系统直接使用原文件，无需逐个下载。只有网页或云端可用的附件（例如 `sandbox:/mnt/data/报告.pdf`）仍需要先下载到本机。
+
 | 操作 | 文件位置 | 剪贴板 |
 | --- | --- | --- |
 | 拖出文件 | 直接引用原路径 | 保留正文 |

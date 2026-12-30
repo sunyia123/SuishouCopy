@@ -212,6 +212,30 @@ namespace ReplyCopy {
                 Test(Reply.Parse("中文 / English\nA/B 3:2").Body=="中文 / English\r\nA/B 3:2","normal text");
                 Test(Reply.Parse("附件：D:\\项目\\不存在.pdf\n这部分保留。").Body=="附件：不存在.pdf\r\n这部分保留。","keep name of missing file");
                 Test(Reply.Parse("[下载](sandbox:/mnt/data/demo.pdf)\n普通文本").Body=="demo.pdf\r\n普通文本","sandbox links");
+                string wrapped="sandbox:/"+third.Replace('\\','/');
+                var chat=Reply.Parse("## 正文\n[表格]("+wrapped+") ｜ [附录](sandbox:/"+one.Replace('\\','/')+")",true);
+                Test(chat.Files.Count==2 && chat.Files.All(f=>f.Chosen) && chat.Files[0].Path==third &&
+                     chat.Files[0].Alias=="表格" && chat.Files[1].Path==one &&
+                     chat.Body=="## 正文\r\n周报 A (修订版).csv ｜ 会前提要.md","ChatGPT local sandbox files and body");
+                Test(Reply.Parse(wrapped).Files.Single().Path==third,"ChatGPT bare sandbox drive and spaces");
+                Test(Reply.Parse("[表]("+wrapped.Replace(" ","%20")+")").Files.Single().Path==third,"ChatGPT encoded spaces");
+                string underscore=Path.Combine(session,"draft_copy.txt");
+                File.WriteAllText(underscore,"not a child");
+                string wrappedName="sandbox:/"+underscore.Replace('\\','/');
+                Test(Reply.Parse("[表]("+wrappedName.Replace("draft_","draft/_")+")").Files.Count==0,
+                     "never collapse folder and underscore into a different attachment");
+                Test(Reply.Parse("[表]("+wrappedName.Replace("draft_",@"draft\_")+")").Files.Single().Path==underscore,
+                     "literal Markdown escape in a local sandbox filename");
+                Test(Reply.Parse("[表]("+wrapped+")\n[重复]("+third+")").Files.Count==1,"deduplicate shared local path");
+                Test(!Reply.Parse("[行]("+wrapped+"#L5)").Files.Single().Chosen,"wrapped line reference");
+                Test(Reply.Parse("~~~\n[说明]("+wrapped+")\n~~~").Files.Count==0,"skip sandbox example inside a fence");
+                var recoveredChat=Reply.Parse("表格");
+                Test(recoveredChat.RecoverLinks("表格","<a href=\""+wrapped+"\">表格</a>")==1 &&
+                     !recoveredChat.Files.Single().Chosen && recoveredChat.Files.Single().Path==third,"visible HTML sandbox link remains opt-in");
+                foreach (string bad in new[]{"sandbox:/mnt/data/demo.pdf","sandbox://server/share/data.pdf",
+                    "sandbox:/"+third.Replace('\\','/').Replace("/周报","/elsewhere/../周报"),
+                    wrapped+":stream","sandbox:/C:/Windows/notepad.exe","sandbox:/mnt/data/"+third.Replace('\\','/')})
+                    Test(Reply.Parse("[下载]("+bad+")").Files.Count==0,"sandbox cloud or disallowed target");
                 Test(Reply.Parse(@"\\server\share\demo.doc").Files.Count==0,"no network shares");
                 Test(!Reply.Allowed(@"C:\Windows\notepad.exe") && !Reply.Allowed(dir) && !Reply.Allowed(one+":stream"),"exclude executable directory and stream");
                 Test(!Reply.Parse("[提要]("+one+"#L8)").Files.Single().Chosen,"line references unchecked");

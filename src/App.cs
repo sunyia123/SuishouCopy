@@ -16,7 +16,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("随手复制")]
 [assembly: AssemblyProduct("随手复制")]
-[assembly: AssemblyVersion("1.3.6.0")]
+[assembly: AssemblyVersion("1.3.7.0")]
 namespace ReplyCopy {
     internal partial class App {
         internal readonly Window Window;
